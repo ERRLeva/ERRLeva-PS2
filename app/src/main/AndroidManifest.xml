@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.leval.errlevaps2">
+    <uses-sdk android:minSdkVersion="9" android:targetSdkVersion="28" />
+    <application
+        android:allowBackup="false"
+        android:label="ERRLeva PS2 Lite"
+        android:theme="@android:style/Theme.Light.NoTitleBar"
+        android:hardwareAccelerated="true">
+        <activity
+            android:name=".MainActivity"
+            android:label="ERRLeva PS2 Lite"
+            android:screenOrientation="sensor"
+            android:configChanges="keyboardHidden|orientation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
