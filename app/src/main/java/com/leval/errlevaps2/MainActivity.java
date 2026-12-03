@@ -12,6 +12,12 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.VideoView;
+import android.media.MediaPlayer;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
 import android.widget.Toast;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -114,27 +120,42 @@ public class MainActivity extends Activity {
     }
 
     private void showBoot(final boolean noBios) {
-        LinearLayout boot = new LinearLayout(this);
-        boot.setOrientation(LinearLayout.VERTICAL);
-        boot.setGravity(Gravity.CENTER);
-        boot.setPadding(dp(20), dp(20), dp(20), dp(20));
-        boot.setBackgroundColor(Color.rgb(4, 10, 28));
+        final VideoView video = new VideoView(this);
+        video.setBackgroundColor(Color.BLACK);
+        setContentView(video);
 
-        TextView logo = text("PS2", 64, Color.rgb(100,160,255), true);
-        boot.addView(logo, new LinearLayout.LayoutParams(-1, dp(150)));
-        TextView caption = text("PlayStation 2", 19, Color.WHITE, true);
-        boot.addView(caption);
-        TextView sub = text("Starting system...", 13, Color.rgb(145,180,230), false);
-        sub.setPadding(0, dp(16), 0, 0);
-        boot.addView(sub);
-        setContentView(boot);
-
-        boot.postDelayed(new Runnable() {
-            public void run() {
-                if (noBios) showNoData();
-                else showBrowser();
+        try {
+            File bootFile = new File(getCacheDir(), "ps2-boot.mp4");
+            if (!bootFile.exists() || bootFile.length() == 0) {
+                InputStream input = getAssets().open("ps2-boot.mp4");
+                FileOutputStream output = new FileOutputStream(bootFile);
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                input.close();
+                output.close();
             }
-        }, noBios ? 30000 : 4200);
+            video.setVideoPath(bootFile.getAbsolutePath());
+            video.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                public void onPrepared(MediaPlayer player) {
+                    player.setLooping(false);
+                    video.start();
+                }
+            });
+            video.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                public void onCompletion(MediaPlayer player) {
+                    if (noBios) showNoData(); else showBrowser();
+                }
+            });
+            video.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                public boolean onError(MediaPlayer player, int what, int extra) {
+                    if (noBios) showNoData(); else showBrowser();
+                    return true;
+                }
+            });
+        } catch (IOException error) {
+            if (noBios) showNoData(); else showBrowser();
+        }
     }
 
     private void showNoData() {
