@@ -14,15 +14,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * Boot splash: plays the intro video once per process, then hands off to Main. That is
+ * Boot splash: plays the ERRLeva intro on every launcher entry, then hands off to Main. That is
  * the user's own intro when one has been chosen ([BootIntro]), else the bundled
  * res/raw/boot_intro.mp4. Tapping, the Back button, a hard timeout, and any playback error
  * all fall through to the app so a bad codec or slow decode never strands the user on a
- * black screen. The splash is opt-out via the "ui.bootLogo" preference (App settings,
- * default on) — when disabled it launches Main immediately.
+ * black screen. The ERRLeva launcher always plays this intro; inherited upstream preferences do not suppress it.
  *
  * Started with [BootIntro.EXTRA_PREVIEW] it is the Preview button in App settings instead: it
- * plays regardless of the toggle and the once-per-process rule, then just closes.
+ * plays the intro, then just closes.
  */
 class BootSplashActivity : ComponentActivity() {
     private var launchedMain = false
