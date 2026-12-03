@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        showSetup();
+        showBoot(biosName.length() == 0);
     }
 
     private int dp(float value) {
@@ -126,78 +126,42 @@ public class MainActivity extends Activity {
     private void showBoot(final boolean noBios) {
         final File bootFile = new File(getCacheDir(), "ps2-boot.mp4");
         try {
-            if (!bootFile.exists() || bootFile.length() == 0) {
-                InputStream input = getAssets().open("ps2-boot.mp4");
-                FileOutputStream output = new FileOutputStream(bootFile);
-                byte[] buffer = new byte[8192];
-                int count;
-                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                input.close();
-                output.close();
-            }
+            // Always refresh the cached copy so an updated APK cannot keep an old/broken video.
+            InputStream input = getAssets().open("ps2-boot.mp4");
+            FileOutputStream output = new FileOutputStream(bootFile, false);
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            input.close();
+            output.close();
+            if (bootFile.length() == 0) throw new IOException("Empty boot video");
         } catch (IOException error) {
             if (noBios) showNoData(); else showBrowser();
             return;
         }
 
-        // SurfaceView is supported on older and newer Android releases.
-        final SurfaceView videoSurface = new SurfaceView(this);
-        videoSurface.setBackgroundColor(Color.BLACK);
-        setContentView(videoSurface);
-        videoSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
-            public void surfaceCreated(SurfaceHolder holder) {
-                releaseBootPlayer();
-                final MediaPlayer player = new MediaPlayer();
-                bootPlayer = player;
-                try {
-                    player.setDisplay(holder);
-                    player.setDataSource(bootFile.getAbsolutePath());
-                    player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-                        public void onPrepared(MediaPlayer mp) {
-                            try {
-                                mp.setLooping(false);
-                                mp.setScreenOnWhilePlaying(true);
-                                mp.start();
-                            } catch (RuntimeException error) {
-                                releaseBootPlayer();
-                                if (noBios) showNoData(); else showBrowser();
-                            }
-                        }
-                    });
-                    player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                        public void onCompletion(MediaPlayer mp) {
-                            releaseBootPlayer();
-                            if (noBios) showNoData(); else showBrowser();
-                        }
-                    });
-                    player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                        public boolean onError(MediaPlayer mp, int what, int extra) {
-                            releaseBootPlayer();
-                            if (noBios) showNoData(); else showBrowser();
-                            return true;
-                        }
-                    });
-                    player.prepareAsync();
-                } catch (Exception error) {
-                    releaseBootPlayer();
-                    if (noBios) showNoData(); else showBrowser();
-                }
-            }
-
-            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) { }
-
-            public void surfaceDestroyed(SurfaceHolder holder) {
-                releaseBootPlayer();
+        final VideoView video = new VideoView(this);
+        video.setBackgroundColor(Color.BLACK);
+        video.setKeepScreenOn(true);
+        setContentView(video);
+        video.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+            public void onPrepared(MediaPlayer player) {
+                player.setLooping(false);
+                video.start();
             }
         });
-    }
-
-    private void releaseBootPlayer() {
-        if (bootPlayer != null) {
-            try { bootPlayer.reset(); } catch (Exception ignored) { }
-            try { bootPlayer.release(); } catch (Exception ignored) { }
-            bootPlayer = null;
-        }
+        video.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            public void onCompletion(MediaPlayer player) {
+                if (noBios) showNoData(); else showBrowser();
+            }
+        });
+        video.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            public boolean onError(MediaPlayer player, int what, int extra) {
+                if (noBios) showNoData(); else showBrowser();
+                return true;
+            }
+        });
+        video.setVideoPath(bootFile.getAbsolutePath());
     }
 
     private void showNoData() {
