@@ -2,15 +2,15 @@
 
 An experimental Android PlayStation 2 emulator project by ЛёваL.
 
-## Current build: ERRLeva PS2 Lite 0.1.0
+## Current build: ERRLeva PS2 Lite 0.1.3
 
 The repository currently contains an early Android frontend prototype. It includes:
-- a custom boot splash and main screen;
-- file pickers for game images and BIOS files;
+- a PS2-style boot sequence and browser-first main menu;
+- file pickers for game images and BIOS files, with a BIOS-dependent startup flow;
 - a visual touch-controller preview;
 - an honest status screen explaining that the emulator core is not yet integrated.
 
-**This build does not emulate or launch PlayStation 2 games.** The controller is visual only. Selecting a BIOS or game image does not load it into an emulator.
+**This build does not emulate or launch PlayStation 2 games.** The controller is visual only. The browser-first startup is a UI simulation; selecting a BIOS or game image does not load it into an emulator.
 
 ## Android compatibility
 
