@@ -1,0 +1,83 @@
+name: Build ERRLeva PS2 Modern (ARMSX2)
+
+on:
+  push:
+    branches: ["modern/armsx2"]
+    paths:
+      - ".github/workflows/modern-armsx2.yml"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modern-armsx2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ARM64 PS2 emulator APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout pinned ARMSX2 source
+        uses: actions/checkout@v4
+        with:
+          repository: ARMSX2/ARMSX2
+          ref: b97f4f1e499da20c6a4e979a9340c26929ea7685
+          path: armsx2
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install pinned Android native toolchains
+        run: |
+          yes | sdkmanager --licenses
+          yes | sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.31.6"
+
+      - name: Install Rust Android target
+        run: |
+          rustup target add aarch64-linux-android
+
+      - name: Fetch shaderc dependencies
+        working-directory: armsx2
+        run: |
+          python3 platforms/android/app/src/main/cpp/3rdparty/shaderc/utils/git-sync-deps
+
+      - name: Build ERRLeva PS2 Modern
+        working-directory: armsx2/platforms/android
+        run: |
+          ./gradlew --no-daemon :app:assembleGithubDebug --stacktrace \
+            -Parmsx2.applicationId=com.leval.errlevaps2.modern \
+            "-Parmsx2.appLabel=ERRLeva PS2 Modern" \
+            -Parmsx2.versionName=0.2.0 \
+            -Parmsx2.versionCode=5 \
+            -Parmsx2.minSdk=29
+
+      - name: Stage APK
+        working-directory: armsx2/platforms/android
+        run: |
+          mkdir -p ../../../../dist
+          APK="$(find app/build/outputs/apk/github/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" ../../../../dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
+          ls -lh ../../../../dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
+
+      - name: Upload Modern APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ERRLeva-PS2-Modern-0.2.0-arm64
+          path: armsx2/dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
+          if-no-files-found: error
+          retention-days: 30
