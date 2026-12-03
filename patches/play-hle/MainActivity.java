@@ -1,6 +1,6 @@
 package com.virtualapplications.play;
 
-import android.app.Activity;
+import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -26,7 +26,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
-public class MainActivity extends Activity {
+public class MainActivity extends AppCompatActivity {
     private static final int PICK_GAME = 10;
     private static final String PREFS = "errleva_ps2";
     private static final String KEY_GAME_URI = "game_uri";
@@ -335,6 +335,19 @@ public class MainActivity extends Activity {
         p.addView(text("ERRLeva PS2 • Play! HLE core",
                 11, Color.rgb(90, 120, 175), false));
         setContentView(scroll);
+    }
+
+    // Compatibility entry point used by Play!'s existing game-list helpers.
+    // The ERRLeva frontend normally launches the selected SAF URI directly.
+    public void launchGame(Bootable game) {
+        if (game == null || game.path == null || game.path.isEmpty()) return;
+        if (!nativeReady) initializePlayCore();
+        if (!nativeReady) {
+            showInfo("Core unavailable",
+                    "The Play! core could not be initialized on this device.");
+            return;
+        }
+        VirtualMachineManager.launchGame(this, game.path, null);
     }
 
     private void launchDisc() {
