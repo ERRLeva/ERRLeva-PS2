@@ -8,6 +8,10 @@ import android.database.Cursor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
+import android.view.TextureView;
+import android.view.Surface;
+import android.graphics.SurfaceTexture;
+import android.os.Build;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -30,6 +34,7 @@ public class MainActivity extends Activity {
     private String biosName = "";
     private LinearLayout root;
     private TextView status;
+    private MediaPlayer bootPlayer;
 
     @Override
     public void onCreate(Bundle state) {
@@ -120,12 +125,8 @@ public class MainActivity extends Activity {
     }
 
     private void showBoot(final boolean noBios) {
-        final VideoView video = new VideoView(this);
-        video.setBackgroundColor(Color.BLACK);
-        setContentView(video);
-
+        final File bootFile = new File(getCacheDir(), "ps2-boot.mp4");
         try {
-            File bootFile = new File(getCacheDir(), "ps2-boot.mp4");
             if (!bootFile.exists() || bootFile.length() == 0) {
                 InputStream input = getAssets().open("ps2-boot.mp4");
                 FileOutputStream output = new FileOutputStream(bootFile);
@@ -135,6 +136,62 @@ public class MainActivity extends Activity {
                 input.close();
                 output.close();
             }
+        } catch (IOException error) {
+            if (noBios) showNoData(); else showBrowser();
+            return;
+        }
+
+        // TextureView avoids the black VideoView surface seen on some newer devices.
+        // Android versions older than API 14 keep the original VideoView fallback.
+        if (Build.VERSION.SDK_INT >= 14) {
+            final TextureView texture = new TextureView(this);
+            texture.setBackgroundColor(Color.BLACK);
+            setContentView(texture);
+            texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+                public void onSurfaceTextureAvailable(SurfaceTexture surfaceTexture, int width, int height) {
+                    final MediaPlayer player = new MediaPlayer();
+                    bootPlayer = player;
+                    try {
+                        player.setDataSource(bootFile.getAbsolutePath());
+                        player.setSurface(new Surface(surfaceTexture));
+                        player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                            public void onPrepared(MediaPlayer mp) {
+                                mp.setLooping(false);
+                                mp.setScreenOnWhilePlaying(true);
+                                mp.start();
+                            }
+                        });
+                        player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                            public void onCompletion(MediaPlayer mp) {
+                                releaseBootPlayer();
+                                if (noBios) showNoData(); else showBrowser();
+                            }
+                        });
+                        player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                            public boolean onError(MediaPlayer mp, int what, int extra) {
+                                releaseBootPlayer();
+                                if (noBios) showNoData(); else showBrowser();
+                                return true;
+                            }
+                        });
+                        player.prepareAsync();
+                    } catch (Exception error) {
+                        releaseBootPlayer();
+                        if (noBios) showNoData(); else showBrowser();
+                    }
+                }
+
+                public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) { }
+                public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                    releaseBootPlayer();
+                    return true;
+                }
+                public void onSurfaceTextureUpdated(SurfaceTexture surface) { }
+            });
+        } else {
+            final VideoView video = new VideoView(this);
+            video.setBackgroundColor(Color.BLACK);
+            setContentView(video);
             video.setVideoPath(bootFile.getAbsolutePath());
             video.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer player) {
@@ -153,8 +210,14 @@ public class MainActivity extends Activity {
                     return true;
                 }
             });
-        } catch (IOException error) {
-            if (noBios) showNoData(); else showBrowser();
+        }
+    }
+
+    private void releaseBootPlayer() {
+        if (bootPlayer != null) {
+            try { bootPlayer.reset(); } catch (Exception ignored) { }
+            try { bootPlayer.release(); } catch (Exception ignored) { }
+            bootPlayer = null;
         }
     }
 
