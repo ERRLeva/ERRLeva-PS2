@@ -4,6 +4,7 @@
     <uses-sdk android:minSdkVersion="9" android:targetSdkVersion="28" />
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ps2_logo"
         android:label="ERRLeva PS2 Lite"
         android:theme="@android:style/Theme.Light.NoTitleBar"
         android:hardwareAccelerated="true">
