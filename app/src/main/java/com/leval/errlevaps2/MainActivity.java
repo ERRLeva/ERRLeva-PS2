@@ -9,7 +9,6 @@ import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -21,289 +20,223 @@ import android.graphics.drawable.GradientDrawable;
 public class MainActivity extends Activity {
     private static final int PICK_GAME = 10;
     private static final int PICK_BIOS = 11;
-
-    private LinearLayout root;
-    private LinearLayout controller;
-    private TextView status;
-    private TextView gameInfo;
-    private TextView biosInfo;
-    private boolean controllerVisible = true;
     private String gameName = "";
     private String biosName = "";
+    private LinearLayout root;
+    private TextView status;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        showBoot(false);
+        showSetup();
     }
 
-    private void showBoot(final boolean discInserted) {
+    private int dp(float value) {
+        return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    private GradientDrawable rounded(int color, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(12));
+        d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private void showSetup() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setPadding(dp(18), dp(22), dp(18), dp(22));
+        page.setBackgroundColor(Color.rgb(8, 17, 43));
+
+        TextView title = text("ERRLeva PS2", 28, Color.WHITE, true);
+        page.addView(title, new LinearLayout.LayoutParams(-1, dp(58)));
+        TextView hint = text("Insert a BIOS and (optionally) a disc image", 14, Color.rgb(160,190,235), false);
+        page.addView(hint, new LinearLayout.LayoutParams(-1, dp(42)));
+
+        Button bios = button("SELECT BIOS  •  " + (biosName.length()==0 ? "NOT SELECTED" : biosName));
+        bios.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { pick(PICK_BIOS); }
+        });
+        page.addView(bios, fullButton());
+
+        Button game = button("INSERT DISC IMAGE  •  " + (gameName.length()==0 ? "EMPTY" : gameName));
+        game.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { pick(PICK_GAME); }
+        });
+        page.addView(game, fullButton());
+
+        TextView note = text("A disc can be inserted before or after selecting BIOS. The console always boots to its browser first.", 13, Color.rgb(170,190,220), false);
+        note.setPadding(dp(8), dp(18), dp(8), dp(22));
+        page.addView(note, new LinearLayout.LayoutParams(-1, -2));
+
+        Button start = button("START PLAYSTATION 2");
+        start.setTextSize(17);
+        start.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { startConsole(); }
+        });
+        page.addView(start, fullButton());
+
+        TextView footer = text("Lite preview • real PS2 emulation core not integrated", 11, Color.rgb(105,130,175), false);
+        footer.setPadding(0, dp(28), 0, 0);
+        page.addView(footer);
+        setContentView(page);
+    }
+
+    private LinearLayout.LayoutParams fullButton() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56));
+        p.setMargins(0, dp(7), 0, dp(7));
+        return p;
+    }
+
+    private Button button(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        b.setBackgroundDrawable(rounded(Color.rgb(24,48,91), Color.rgb(85,125,190)));
+        return b;
+    }
+
+    private void startConsole() {
+        showBoot(biosName.length() == 0);
+    }
+
+    private void showBoot(final boolean noBios) {
         LinearLayout boot = new LinearLayout(this);
         boot.setOrientation(LinearLayout.VERTICAL);
         boot.setGravity(Gravity.CENTER);
         boot.setPadding(dp(20), dp(20), dp(20), dp(20));
-        boot.setBackgroundColor(Color.rgb(7, 15, 39));
+        boot.setBackgroundColor(Color.rgb(4, 10, 28));
 
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ps2_logo);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        boot.addView(logo, new LinearLayout.LayoutParams(dp(250), dp(250)));
-
-        TextView sub = new TextView(this);
-        sub.setText(discInserted ? "Reading disc image..." : "Starting system...");
-        sub.setTextColor(Color.rgb(145, 190, 255));
-        sub.setTextSize(15);
-        sub.setGravity(Gravity.CENTER);
+        TextView logo = text("PS2", 64, Color.rgb(100,160,255), true);
+        boot.addView(logo, new LinearLayout.LayoutParams(-1, dp(150)));
+        TextView caption = text("PlayStation 2", 19, Color.WHITE, true);
+        boot.addView(caption);
+        TextView sub = text("Starting system...", 13, Color.rgb(145,180,230), false);
+        sub.setPadding(0, dp(16), 0, 0);
         boot.addView(sub);
-
-        TextView small = new TextView(this);
-        small.setText("ERRLeva PS2 • Lite preview");
-        small.setTextColor(Color.rgb(105, 130, 175));
-        small.setTextSize(11);
-        small.setPadding(0, dp(14), 0, 0);
-        boot.addView(small);
-
         setContentView(boot);
+
         boot.postDelayed(new Runnable() {
-            @Override
             public void run() {
-                showMain(discInserted);
+                if (noBios) showNoData();
+                else showBrowser();
             }
-        }, discInserted ? 1900 : 1400);
+        }, noBios ? 30000 : 4200);
     }
 
-    private void showPurgatoryBoot() {
-        LinearLayout boot = new LinearLayout(this);
-        boot.setOrientation(LinearLayout.VERTICAL);
-        boot.setGravity(Gravity.CENTER);
-        boot.setPadding(dp(20), dp(20), dp(20), dp(20));
-        boot.setBackgroundColor(Color.BLACK);
-
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ps2_logo);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        boot.addView(logo, new LinearLayout.LayoutParams(dp(230), dp(230)));
-
-        TextView text = new TextView(this);
-        text.setText("Starting PlayStation 2...");
-        text.setTextColor(Color.WHITE);
-        text.setTextSize(16);
-        text.setGravity(Gravity.CENTER);
-        boot.addView(text);
-
-        setContentView(boot);
-        boot.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                showPurgatory();
-            }
-        }, 2200);
-    }
-
-    private void showPurgatory() {
+    private void showNoData() {
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setGravity(Gravity.CENTER);
-        screen.setPadding(dp(24), dp(24), dp(24), dp(24));
-        screen.setBackgroundColor(Color.rgb(255, 220, 0));
+        screen.setPadding(dp(22), dp(22), dp(22), dp(22));
+        screen.setBackgroundColor(Color.rgb(3, 8, 28));
 
-        TextView title = new TextView(this);
-        title.setText("THE YELLOW SCREEN\nOF PURGATORY");
-        title.setTextColor(Color.BLACK);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextSize(27);
-        title.setGravity(Gravity.CENTER);
+        TextView title = text("PlayStation 2", 28, Color.rgb(150,190,255), true);
         screen.addView(title);
-
-        TextView detail = new TextView(this);
-        detail.setText("No disc or BIOS was selected.\nThe system cannot continue.");
-        detail.setTextColor(Color.rgb(45, 35, 0));
-        detail.setTextSize(15);
-        detail.setGravity(Gravity.CENTER);
-        detail.setPadding(0, dp(22), 0, dp(26));
-        screen.addView(detail);
-
-        Button restart = new Button(this);
-        restart.setText("RESTART");
-        restart.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showBoot(false);
-            }
+        TextView message = text("There is no data.", 18, Color.WHITE, false);
+        message.setPadding(0, dp(30), 0, dp(30));
+        screen.addView(message);
+        TextView hint = text("No BIOS selected", 12, Color.rgb(115,145,195), false);
+        screen.addView(hint);
+        Button back = button("BACK");
+        back.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showSetup(); }
         });
-        screen.addView(restart, new LinearLayout.LayoutParams(-1, dp(54)));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(190), dp(52));
+        p.setMargins(0, dp(28), 0, 0);
+        screen.addView(back, p);
         setContentView(screen);
     }
 
-    private void showMain(final boolean discInserted) {
+    private void showBrowser() {
         ScrollView scroll = new ScrollView(this);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(18), dp(16), dp(22));
-        root.setBackgroundColor(Color.rgb(232, 240, 250));
-        scroll.addView(root);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setPadding(dp(18), dp(22), dp(18), dp(24));
+        page.setBackgroundColor(Color.rgb(3, 9, 31));
+        scroll.addView(page);
 
-        TextView title = new TextView(this);
-        title.setText("PlayStation 2");
-        title.setTextSize(28);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(Color.rgb(18, 45, 86));
-        root.addView(title);
+        page.addView(text("PlayStation 2", 26, Color.rgb(170,205,255), true));
+        TextView subtitle = text("Browser", 14, Color.rgb(120,155,210), false);
+        subtitle.setPadding(0, dp(4), 0, dp(22));
+        page.addView(subtitle);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Browser   •   System Configuration");
-        subtitle.setTextColor(Color.rgb(75, 99, 130));
-        subtitle.setTextSize(13);
-        subtitle.setPadding(0, dp(3), 0, dp(8));
-        root.addView(subtitle);
+        LinearLayout icons = new LinearLayout(this);
+        icons.setGravity(Gravity.CENTER);
+        icons.setOrientation(LinearLayout.HORIZONTAL);
 
-        status = section(discInserted ? "READING DISC..." : "SYSTEM READY");
-        status.setTextColor(discInserted ? Color.rgb(30, 90, 160) : Color.rgb(22, 120, 75));
-
-        addButton("Browser — choose disc image (ISO / CHD / CSO)", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                pick(PICK_GAME);
-            }
+        Button memory = iconButton("▣", "Memory Card");
+        memory.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showInfo("Memory Card", "No memory card data is available in this Lite preview."); }
         });
-        gameInfo = info(gameName.length() == 0
-                ? "No disc inserted"
-                : "Disc: " + gameName + "\nDetected by the virtual PS2 browser");
-        root.addView(gameInfo);
+        icons.addView(memory, new LinearLayout.LayoutParams(0, dp(118), 1));
 
-        addButton("System Configuration — choose BIOS", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                pick(PICK_BIOS);
-            }
+        Button disc = iconButton(gameName.length()==0 ? "○" : "◉", gameName.length()==0 ? "No Disc" : "Disc");
+        disc.setEnabled(gameName.length()!=0);
+        disc.setAlpha(gameName.length()==0 ? 0.55f : 1f);
+        disc.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { launchDisc(); }
         });
-        biosInfo = info(biosName.length() == 0
-                ? "No BIOS selected"
-                : "BIOS file: " + biosName);
-        root.addView(biosInfo);
+        icons.addView(disc, new LinearLayout.LayoutParams(0, dp(118), 1));
+        page.addView(icons);
 
-        addButton("Start selected disc", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (gameName.length() == 0 && biosName.length() == 0) {
-                    showPurgatoryBoot();
-                } else if (gameName.length() == 0 || biosName.length() == 0) {
-                    status.setText("DISC OR BIOS MISSING");
-                    message("For this startup sequence, leave BOTH the disc and BIOS unselected.");
-                } else {
-                    status.setText("DISC READY — EMULATION CORE NOT INCLUDED");
-                    message("Disc detected: " + gameName
-                            + "\\nThis version simulates the PS2 menu and disc reading. The game-running core is not integrated yet.");
-                }
-            }
+        TextView prompt = text(gameName.length()==0 ? "There is no data." : "Select the disc icon to start the game", 14, Color.WHITE, false);
+        prompt.setPadding(0, dp(22), 0, dp(22));
+        page.addView(prompt);
+
+        Button config = button("System Configuration");
+        config.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showInfo("System Configuration", "BIOS: " + biosName + "\n\nThis preview displays the console menu. System settings are not yet emulated."); }
         });
+        page.addView(config, fullButton());
 
-        addButton("Touch controller: show / hide", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                controllerVisible = !controllerVisible;
-                if (controller != null) {
-                    controller.setVisibility(controllerVisible ? View.VISIBLE : View.GONE);
-                }
-            }
+        Button eject = button("Return to setup");
+        eject.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showSetup(); }
         });
+        page.addView(eject, fullButton());
 
-        addButton("About / project status", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                message("ERRLeva PS2 Lite 0.2.0\nPS2-style startup, browser and disc-reading preview. A real PS2 emulation core is not integrated yet.");
-            }
-        });
-
-        controller = makeController();
-        root.addView(controller);
-
-        TextView footer = info("This is a frontend preview: it can show the startup sequence, dashboard, selected disc and virtual controller, but it cannot run PS2 games yet. Use only files you are legally entitled to use.");
-        footer.setPadding(0, dp(18), 0, 0);
-        root.addView(footer);
-
+        TextView footer = text("ERRLeva PS2 Lite • Browser simulation", 11, Color.rgb(90,120,175), false);
+        footer.setPadding(0, dp(20), 0, 0);
+        page.addView(footer);
         setContentView(scroll);
-
-        if (discInserted) {
-            root.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (status != null) {
-                        status.setText("DISC READY — " + gameName);
-                        status.setTextColor(Color.rgb(22, 120, 75));
-                    }
-                }
-            }, 2600);
-        }
     }
 
-    private LinearLayout makeController() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(10), dp(12), dp(10), dp(12));
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(220, 230, 244));
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), Color.rgb(165, 185, 210));
-        panel.setBackgroundDrawable(bg);
-
-        TextView label = new TextView(this);
-        label.setText("VIRTUAL DUALSHOCK-STYLE CONTROLLER");
-        label.setTextColor(Color.rgb(30, 55, 90));
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setTextSize(12);
-        panel.addView(label);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        String[] keys = {"↑", "△", "□", "○", "×", "↓", "←", "→", "START", "SELECT"};
-        for (int i = 0; i < keys.length; i++) {
-            Button b = new Button(this);
-            b.setText(keys[i]);
-            b.setTextSize(10);
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    message("Controller preview: " + ((Button) v).getText());
-                }
-            });
-            row.addView(b, new LinearLayout.LayoutParams(0, dp(52), 1));
-        }
-        panel.addView(row);
-
-        TextView note = new TextView(this);
-        note.setText("Preview controls — input is not connected to an emulator core yet.");
-        note.setTextColor(Color.rgb(80, 95, 115));
-        note.setTextSize(11);
-        panel.addView(note);
-        return panel;
-    }
-
-    private TextView section(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(12);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(18), 0, dp(6));
-        root.addView(t);
-        return t;
-    }
-
-    private TextView info(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextColor(Color.rgb(75, 90, 110));
-        t.setTextSize(13);
-        t.setPadding(dp(4), dp(5), dp(4), dp(10));
-        return t;
-    }
-
-    private void addButton(String text, View.OnClickListener listener) {
+    private Button iconButton(String symbol, String label) {
         Button b = new Button(this);
-        b.setText(text);
-        b.setOnClickListener(listener);
-        root.addView(b, new LinearLayout.LayoutParams(-1, dp(52)));
+        b.setText(symbol + "\n" + label);
+        b.setTextSize(16);
+        b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        b.setBackgroundDrawable(rounded(Color.rgb(15,31,66), Color.rgb(65,105,170)));
+        return b;
+    }
+
+    private void launchDisc() {
+        if (gameName.length()==0) return;
+        showInfo("PlayStation 2", "Disc selected: " + gameName + "\n\nThe disc icon is selectable, but actual gameplay needs a PS2 emulation core, which is not integrated in this Lite build yet.");
+    }
+
+    private void showInfo(String title, String body) {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(body)
+            .setPositiveButton("OK", null)
+            .show();
     }
 
     private void pick(int request) {
@@ -311,38 +244,21 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("*/*");
             intent.addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(Intent.createChooser(
-                    intent,
-                    request == PICK_GAME ? "Choose PS2 disc image" : "Choose BIOS file"
-            ), request);
+            startActivityForResult(Intent.createChooser(intent,
+                request == PICK_GAME ? "Choose PS2 disc image" : "Choose PS2 BIOS"), request);
         } catch (Exception e) {
-            message("File picker is not available on this device.");
+            Toast.makeText(this, "File picker is not available.", Toast.LENGTH_LONG).show();
         }
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null || data.getData() == null) {
-            return;
-        }
-
-        Uri uri = data.getData();
-        String name = displayName(uri);
-
-        if (request == PICK_GAME) {
-            gameName = name;
-            showBoot(true);
-        } else if (request == PICK_BIOS) {
-            biosName = name;
-            if (biosInfo != null) {
-                biosInfo.setText("BIOS file: " + biosName
-                        + "\nThis preview stores the selection only; no emulator core loads it yet.");
-            }
-            if (status != null) {
-                status.setText("BIOS FILE SELECTED — CORE NOT INCLUDED");
-            }
-        }
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        String name = displayName(data.getData());
+        if (request == PICK_GAME) gameName = name;
+        if (request == PICK_BIOS) biosName = name;
+        showSetup();
     }
 
     private String displayName(Uri uri) {
@@ -351,24 +267,12 @@ public class MainActivity extends Activity {
             c = getContentResolver().query(uri, null, null, null, null);
             if (c != null && c.moveToFirst()) {
                 int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (i >= 0) {
-                    return c.getString(i);
-                }
+                if (i >= 0) return c.getString(i);
             }
         } catch (Exception ignored) {
         } finally {
-            if (c != null) {
-                c.close();
-            }
+            if (c != null) c.close();
         }
         return uri.getLastPathSegment() == null ? "Selected file" : uri.getLastPathSegment();
-    }
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private void message(String text) {
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
     }
 }
