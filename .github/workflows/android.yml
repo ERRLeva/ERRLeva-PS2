@@ -65,9 +65,12 @@ jobs:
       - name: Add original PS2 boot video
         run: |
           mkdir -p app/src/main/assets
-          curl --fail --location --retry 3 "https://github.com/user-attachments/assets/52450408-6129-4035-8729-f1999c00cb65" --output app/src/main/assets/ps2-boot.mp4
+          curl --fail --location --retry 3 "https://github.com/user-attachments/assets/52450408-6129-4035-8729-f1999c00cb65" --output /tmp/ps2-boot-original.mp4
+          test -s /tmp/ps2-boot-original.mp4
+          # Keep the uploaded original intact; create an Android-friendly playback copy.
+          ffmpeg -y -i /tmp/ps2-boot-original.mp4 -vf "scale=1280:-2:flags=lanczos,fps=30" -c:v libx264 -profile:v baseline -level 3.1 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 128k -movflags +faststart app/src/main/assets/ps2-boot.mp4
           test -s app/src/main/assets/ps2-boot.mp4
-          ls -lh app/src/main/assets/ps2-boot.mp4
+          ls -lh /tmp/ps2-boot-original.mp4 app/src/main/assets/ps2-boot.mp4
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
