@@ -1,0 +1,82 @@
+name: Build ERRLeva PS2 HLE proof of concept (Play!)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/play-hle-poc.yml"
+      - "docs/PLAY_HLE_POC.md"
+  push:
+    branches: ["research/play-hle-poc"]
+    paths:
+      - ".github/workflows/play-hle-poc.yml"
+      - "docs/PLAY_HLE_POC.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-hle-poc-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build upstream Play! Android ARM64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      # No checkout of ERRLeva-PS2 is needed: this job builds upstream Play! only.
+      - name: Checkout Play! source and required submodules
+        uses: actions/checkout@v5
+        with:
+          repository: jpd002/Play-
+          ref: master
+          path: play
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+
+      - name: Install Android build toolchains
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.31.1"
+
+      - name: Limit proof-of-concept build to ARM64
+        working-directory: play/build_android
+        run: |
+          sed -i "s/abiFilters 'armeabi-v7a', 'x86', 'x86_64', 'arm64-v8a'/abiFilters 'arm64-v8a'/" build.gradle
+          grep -q "abiFilters 'arm64-v8a'" build.gradle
+
+      - name: Build Play! Android application
+        working-directory: play/build_android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Stage ARM64 proof-of-concept APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          APK="$(find play/build_android/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" dist/ERRLeva-PS2-HLE-Play-PoC.apk
+          ls -lh dist/ERRLeva-PS2-HLE-Play-PoC.apk
+
+      - name: Upload proof-of-concept APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ERRLeva-PS2-HLE-Play-PoC
+          path: dist/ERRLeva-PS2-HLE-Play-PoC.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -5,34 +5,42 @@
 - Samsung Galaxy S9 (Exynos 9810, Mali-G72, ARM64)
 - Redmi Pad Pro (Snapdragon 7s Gen 2 / Adreno, ARM64)
 
-The existing Lite prototype remains a separate legacy UI preview for older Android versions. It is not the real emulation build.
+The existing Lite prototype remains a separate legacy UI preview. It is not the real emulation build.
 
-## Core strategy
+## First real-core build
 
-Evaluate a maintained ARM64 PS2 core rather than writing an emulator from scratch. Primary candidate: ARMSX2 (GPL-3.0), with Ametrine as a reference Android frontend/integration example.
+The Modern build uses the upstream **ARMSX2** Android application and native PS2 core, built from source at the pinned commit:
 
-- ARMSX2 is a native ARM64 PCSX2-derived core.
-- Ametrine is an Android frontend built around ARMSX2 and documents Android 10+ / arm64-v8a requirements.
-- Do not bundle proprietary BIOS or commercial game images.
-- Preserve upstream copyright and GPL-3.0 notices; publish corresponding source for modified distributed builds.
+- Repository: https://github.com/ARMSX2/ARMSX2
+- Source commit: `b97f4f1e499da20c6a4e979a9340c26929ea7685`
+- License: GPL-3.0
+- Android build variant: `githubDebug`
+- ABI: `arm64-v8a`
+- Minimum Android version: Android 10 (API 29)
+- Application ID: `com.leval.errlevaps2.modern`
+- App label: `ERRLeva PS2 Modern`
 
-## Product behavior
+The separate application ID allows the Modern app to coexist with the Lite app. The upstream Android frontend is retained for this first core-enabled build; it is not yet merged with the custom PS2-style browser/boot interface from the Lite prototype.
 
-1. Without a selected BIOS, START shows the simulated boot sequence and then the PS2-style There is no data screen, regardless of whether a game image was selected.
-2. With BIOS and no game, boot to the PS2-style browser.
-3. With BIOS and a game, boot to the same browser; the game does not auto-launch.
-4. The user selects the inserted disc icon in the browser to launch the game through the real emulation core.
+## Build
 
-## Compatibility gates
+GitHub Actions workflow: `.github/workflows/modern-armsx2.yml`
 
-- Confirm 64-bit ABI and Android version on each target.
-- Check kernel memory page size against the selected native core build.
-- Validate Vulkan/GPU backend on Mali-G72 and Adreno separately.
-- Test known-good games on each device and record performance.
-- Keep conservative graphics defaults and expose only supported renderer options.
+It checks out the exact upstream source commit with submodules, installs the pinned Android NDK/CMake toolchains and Rust Android target, fetches shaderc dependencies, then builds the ARM64 APK. The workflow publishes the APK as the artifact `ERRLeva-PS2-Modern-0.2.0-arm64`.
 
-A single universal ARM64 APK is preferred if native libraries and memory-page requirements support both devices. Otherwise publish clearly labeled compatible builds.
+The workflow is intentionally pinned to an upstream commit so a rebuild is reproducible. To update ARMSX2, review the upstream changes and update the commit in the workflow and this document together.
 
-## Current status
+## Compatibility notes
 
-This document records the target architecture and acceptance criteria. The current Lite APK still does not contain a PS2 emulation core. No BIOS or game data is bundled.
+- Both target devices are ARM64 and meet the Android 10+ software target.
+- GPU backend support and game speed must still be tested separately on Mali-G72 and Adreno.
+- Successful compilation does not guarantee that every game runs well on either device.
+- A BIOS dump from a PlayStation 2 console is required. No BIOS or commercial game images are included.
+
+## Product behavior and next integration stage
+
+The first Modern APK is a real ARMSX2-based emulator build, but it uses the upstream frontend. The next stage is to adapt the Lite project's preferred startup flow and PS2-style browser UI around the real core, including the rule that a selected game waits in the browser until the user chooses its disc icon.
+
+## Source and license
+
+ARMSX2 is based on PCSX2 and is distributed under GPL-3.0. This project does not bundle proprietary Sony BIOS firmware or game images. The Modern build is built from the unmodified upstream source commit linked above; upstream copyright and license notices are retained in the APK. Any future source modifications or redistributed binaries must continue to satisfy GPL-3.0, including providing the corresponding source.
