@@ -40,15 +40,8 @@ class BootSplashActivity : ComponentActivity() {
         applyImmersiveUi()
 
         preview = intent?.getBooleanExtra(BootIntro.EXTRA_PREVIEW, false) == true
-        val prefs = getSharedPreferences("ARMSX2", MODE_PRIVATE)
-        val bootLogoEnabled = prefs.getBoolean("ui.bootLogo", true)
-        // PS2 Mode plays the console's own boot instead.
-        val ps2Mode = prefs.getBoolean(com.armsx2.ui.ps2.Ps2Mode.PREF_KEY, false)
-        if (!preview && (!bootLogoEnabled || playedThisProcess || ps2Mode)) {
-            launchMainAndFinish()
-            return
-        }
-        if (!preview) playedThisProcess = true
+        // ERRLeva startup animation is mandatory on every fresh launcher entry.
+        // Do not let inherited ARMSX2 preferences or PS2 Mode silently skip it.
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = launchMainAndFinish()
@@ -64,6 +57,8 @@ class BootSplashActivity : ComponentActivity() {
         if (videoView != null) {
             val bundled = Uri.parse("android.resource://$packageName/${R.raw.boot_intro}")
             videoView.setOnClickListener { launchMainAndFinish() }
+            videoView.setKeepScreenOn(true)
+            videoView.requestFocus()
             // The user's own intro when one is on disk. Checked by file, not by preference:
             // Main has not initialised its prefs yet, and the file is the ground truth anyway.
             val custom = BootIntro.customFile(this).takeIf { it.length() > 0L }
@@ -181,8 +176,7 @@ class BootSplashActivity : ComponentActivity() {
     }
 
     private companion object {
-        var playedThisProcess = false
-        const val HARD_TIMEOUT_MS = 6000L
+        const val HARD_TIMEOUT_MS = 25_000L
         // Longest a custom intro may hold the app. Tap and Back always skip sooner.
         const val CUSTOM_MAX_MS = 60_000L
     }
