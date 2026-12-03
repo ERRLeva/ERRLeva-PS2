@@ -26,9 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - name: Checkout ERRLeva PS2
-        uses: actions/checkout@v5
-
+      # No checkout of ERRLeva-PS2 is needed: this job builds upstream Play! only.
       - name: Checkout Play! source and required submodules
         uses: actions/checkout@v5
         with:
