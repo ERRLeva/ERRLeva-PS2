@@ -7,6 +7,7 @@ on:
       - ".github/workflows/modern-armsx2.yml"
       - "docs/**"
       - "patches/modern/**"
+      - "app/src/main/res/mipmap-*/ic_launcher.png"
   workflow_dispatch:
 
 permissions:
@@ -51,12 +52,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Add original PS2 boot video and splash integration
+      - name: Add ERRLeva logo, boot video and splash integration
         run: |
+          set -euo pipefail
+          RES="armsx2/platforms/android/app/src/main/res"
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "$RES/mipmap-$density"
+            cp "errleva-config/app/src/main/res/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher.png"
+            if [ -f "errleva-config/app/src/main/res/mipmap-$density/ic_launcher_round.png" ]; then
+              cp "errleva-config/app/src/main/res/mipmap-$density/ic_launcher_round.png" "$RES/mipmap-$density/ic_launcher_round.png"
+            fi
+          done
           mkdir -p armsx2/platforms/android/app/src/main/assets
           curl --fail --location --retry 3 "https://github.com/user-attachments/assets/52450408-6129-4035-8729-f1999c00cb65" --output /tmp/ps2-boot-original.mp4
           test -s /tmp/ps2-boot-original.mp4
-          # Keep the uploaded original intact; create an Android-friendly playback copy.
           ffmpeg -y -i /tmp/ps2-boot-original.mp4 -vf "scale=1280:-2:flags=lanczos,fps=30" -c:v libx264 -profile:v baseline -level 3.1 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 128k -movflags +faststart armsx2/platforms/android/app/src/main/assets/ps2-boot.mp4
           test -s armsx2/platforms/android/app/src/main/assets/ps2-boot.mp4
           cp errleva-config/patches/modern/BootSplashActivity.kt armsx2/platforms/android/app/src/main/java/com/armsx2/BootSplashActivity.kt
@@ -85,9 +94,6 @@ jobs:
           grep -q 'compileSdk = 37' app/build.gradle.kts
           grep -q 'targetSdk = 37' app/build.gradle.kts
           sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' app/build.gradle.kts
-          # The pinned upstream tree selects AndroidX releases that require API 37.
-          # API 37 is not yet available from the SDK repository used by this runner,
-          # so use the preceding API-36-compatible Core and Lifecycle releases.
           sed -i 's/coreKtx = "1.19.0"/coreKtx = "1.18.0"/; s/lifecycle = "2.11.0"/lifecycle = "2.10.0"/' gradle/libs.versions.toml
           grep -q 'coreKtx = "1.18.0"' gradle/libs.versions.toml
           grep -q 'lifecycle = "2.10.0"' gradle/libs.versions.toml
@@ -105,8 +111,8 @@ jobs:
           ./gradlew --no-daemon :app:assembleGithubDebug --stacktrace \
             -Parmsx2.applicationId=com.leval.errlevaps2.modern \
             "-Parmsx2.appLabel=ERRLeva PS2 Modern" \
-            -Parmsx2.versionName=0.2.0 \
-            -Parmsx2.versionCode=5 \
+            -Parmsx2.versionName=0.2.1 \
+            -Parmsx2.versionCode=6 \
             -Parmsx2.minSdk=29
 
       - name: Stage APK
@@ -115,13 +121,13 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist"
           APK="$(find app/build/outputs/apk/github/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          cp "$APK" "$GITHUB_WORKSPACE/dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk"
-          ls -lh "$GITHUB_WORKSPACE/dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/dist/ERRLeva-PS2-Modern-0.2.1-arm64.apk"
+          ls -lh "$GITHUB_WORKSPACE/dist/ERRLeva-PS2-Modern-0.2.1-arm64.apk"
 
       - name: Upload Modern APK
         uses: actions/upload-artifact@v4
         with:
-          name: ERRLeva-PS2-Modern-0.2.0-arm64
-          path: dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
+          name: ERRLeva-PS2-Modern-0.2.1-arm64
+          path: dist/ERRLeva-PS2-Modern-0.2.1-arm64.apk
           if-no-files-found: error
           retention-days: 30
