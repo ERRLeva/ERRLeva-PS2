@@ -49,7 +49,7 @@ public class MainActivity extends AppCompatActivity {
         gameName = prefs.getString(KEY_GAME_NAME, "");
 
         initializePlayCore();
-        showSetup();
+        showBoot();
     }
 
     private void initializePlayCore() {
