@@ -30,13 +30,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - name: Checkout ERRLeva frontend
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: errleva
-          fetch-depth: 0
-
+      - name: Download ERRLeva frontend source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/zipball/$SOURCE_SHA" \
+            --output errleva-source.zip
+          mkdir errleva-unpack errleva
+          unzip -q errleva-source.zip -d errleva-unpack
+          SOURCE_DIR="$(find errleva-unpack -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          cp -a "$SOURCE_DIR"/. errleva/
       - name: Checkout Play! emulator engine
         uses: actions/checkout@v5
         with:
@@ -60,6 +68,7 @@ jobs:
           gradle = Path("play/build_android/build.gradle")
           data = gradle.read_text()
           data = data.replace("defaultConfig {", "defaultConfig {\n\t\tapplicationId 'com.leval.errlevaps2'\n\t\tversionCode 1\n\t\tversionName '0.3.0'")
+          data = data.replace("abiFilters 'armeabi-v7a', 'x86', 'x86_64', 'arm64-v8a'", "abiFilters 'arm64-v8a'")
           gradle.write_text(data)
           strings = Path("play/build_android/src/main/res/values/donottranslate.xml")
           data = strings.read_text()
@@ -85,6 +94,7 @@ jobs:
           cp play/License.txt play/build_android/src/main/assets/licenses/PLAY-LICENSE.txt
           cp errleva/README.md play/build_android/src/main/assets/licenses/ERRLEVA-NOTICE.txt
           grep -q "applicationId 'com.leval.errlevaps2'" play/build_android/build.gradle
+          grep -q "abiFilters 'arm64-v8a'" play/build_android/build.gradle
           grep -q '<string name="app_name">ERRLeva PS2</string>' play/build_android/src/main/res/values/strings.xml
 
       - name: Set up JDK 17
