@@ -62,6 +62,13 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Add original PS2 boot video
+        run: |
+          mkdir -p app/src/main/assets
+          curl --fail --location --retry 3 "https://github.com/user-attachments/assets/52450408-6129-4035-8729-f1999c00cb65" --output app/src/main/assets/ps2-boot.mp4
+          test -s app/src/main/assets/ps2-boot.mp4
+          ls -lh app/src/main/assets/ps2-boot.mp4
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
