@@ -76,7 +76,7 @@ jobs:
 
       - name: Install Android native toolchains
         run: |
-          sdkmanager --channel=3 "platforms;android-37"
+          sdkmanager "platforms;android-36"
           sdkmanager "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.31.6"
 
       - name: Set stable Android API level
