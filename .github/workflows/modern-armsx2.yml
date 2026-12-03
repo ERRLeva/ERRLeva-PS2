@@ -40,13 +40,11 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/zipball/${{ github.sha }}" \
             --output errleva-config.zip
-          mkdir errleva-config
-          unzip -q errleva-config.zip -d errleva-config
-          CONFIG_DIR="$(find errleva-config -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          mkdir errleva-config-unpack errleva-config
+          unzip -q errleva-config.zip -d errleva-config-unpack
+          CONFIG_DIR="$(find errleva-config-unpack -mindepth 1 -maxdepth 1 -type d | head -n 1)"
           test -f "$CONFIG_DIR/patches/modern/BootSplashActivity.kt"
-          mkdir -p errleva-config-files
-          cp -a "$CONFIG_DIR"/. errleva-config-files/
-          mv errleva-config-files errleva-config
+          cp -a "$CONFIG_DIR"/. errleva-config/
 
       - name: Install FFmpeg
         run: |
