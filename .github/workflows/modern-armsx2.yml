@@ -47,13 +47,11 @@ jobs:
           yes | sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.31.6"
 
       - name: Install Rust Android target
-        run: |
-          rustup target add aarch64-linux-android
+        run: rustup target add aarch64-linux-android
 
       - name: Fetch shaderc dependencies
         working-directory: armsx2
-        run: |
-          python3 platforms/android/app/src/main/cpp/3rdparty/shaderc/utils/git-sync-deps
+        run: python3 platforms/android/app/src/main/cpp/3rdparty/shaderc/utils/git-sync-deps
 
       - name: Build ERRLeva PS2 Modern
         working-directory: armsx2/platforms/android
@@ -68,16 +66,16 @@ jobs:
       - name: Stage APK
         working-directory: armsx2/platforms/android
         run: |
-          mkdir -p ../../../../dist
+          mkdir -p "$GITHUB_WORKSPACE/dist"
           APK="$(find app/build/outputs/apk/github/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          cp "$APK" ../../../../dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
-          ls -lh ../../../../dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
+          cp "$APK" "$GITHUB_WORKSPACE/dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk"
+          ls -lh "$GITHUB_WORKSPACE/dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk"
 
       - name: Upload Modern APK
         uses: actions/upload-artifact@v4
         with:
           name: ERRLeva-PS2-Modern-0.2.0-arm64
-          path: armsx2/dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
+          path: dist/ERRLeva-PS2-Modern-0.2.0-arm64.apk
           if-no-files-found: error
           retention-days: 30
