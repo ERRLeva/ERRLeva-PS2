@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/modern-armsx2.yml"
       - "docs/**"
+      - "patches/modern/**"
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,20 @@ jobs:
           path: armsx2
           submodules: recursive
           fetch-depth: 1
+
+      - name: Checkout ERRLeva integration files
+        uses: actions/checkout@v5
+        with:
+          ref: modern/armsx2
+          path: errleva-config
+
+      - name: Add original PS2 boot video and splash integration
+        run: |
+          mkdir -p armsx2/platforms/android/app/src/main/assets
+          curl --fail --location --retry 3 "https://github.com/user-attachments/assets/52450408-6129-4035-8729-f1999c00cb65" --output armsx2/platforms/android/app/src/main/assets/ps2-boot.mp4
+          test -s armsx2/platforms/android/app/src/main/assets/ps2-boot.mp4
+          cp errleva-config/patches/modern/BootSplashActivity.kt armsx2/platforms/android/app/src/main/java/com/armsx2/BootSplashActivity.kt
+          ls -lh armsx2/platforms/android/app/src/main/assets/ps2-boot.mp4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
