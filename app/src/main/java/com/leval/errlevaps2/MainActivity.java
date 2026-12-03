@@ -8,9 +8,8 @@ import android.database.Cursor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
-import android.view.TextureView;
-import android.view.Surface;
-import android.graphics.SurfaceTexture;
+import android.view.SurfaceView;
+import android.view.SurfaceHolder;
 import android.os.Build;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -141,76 +140,56 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // TextureView avoids the black VideoView surface seen on some newer devices.
-        // Android versions older than API 14 keep the original VideoView fallback.
-        if (Build.VERSION.SDK_INT >= 14) {
-            final TextureView texture = new TextureView(this);
-            texture.setBackgroundColor(Color.BLACK);
-            setContentView(texture);
-            texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-                public void onSurfaceTextureAvailable(SurfaceTexture surfaceTexture, int width, int height) {
-                    final MediaPlayer player = new MediaPlayer();
-                    bootPlayer = player;
-                    try {
-                        player.setDataSource(bootFile.getAbsolutePath());
-                        player.setSurface(new Surface(surfaceTexture));
-                        player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-                            public void onPrepared(MediaPlayer mp) {
+        // SurfaceView is supported on older and newer Android releases.
+        final SurfaceView videoSurface = new SurfaceView(this);
+        videoSurface.setBackgroundColor(Color.BLACK);
+        setContentView(videoSurface);
+        videoSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
+            public void surfaceCreated(SurfaceHolder holder) {
+                releaseBootPlayer();
+                final MediaPlayer player = new MediaPlayer();
+                bootPlayer = player;
+                try {
+                    player.setDisplay(holder);
+                    player.setDataSource(bootFile.getAbsolutePath());
+                    player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                        public void onPrepared(MediaPlayer mp) {
+                            try {
                                 mp.setLooping(false);
                                 mp.setScreenOnWhilePlaying(true);
                                 mp.start();
-                            }
-                        });
-                        player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                            public void onCompletion(MediaPlayer mp) {
+                            } catch (RuntimeException error) {
                                 releaseBootPlayer();
                                 if (noBios) showNoData(); else showBrowser();
                             }
-                        });
-                        player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                            public boolean onError(MediaPlayer mp, int what, int extra) {
-                                releaseBootPlayer();
-                                if (noBios) showNoData(); else showBrowser();
-                                return true;
-                            }
-                        });
-                        player.prepareAsync();
-                    } catch (Exception error) {
-                        releaseBootPlayer();
-                        if (noBios) showNoData(); else showBrowser();
-                    }
-                }
-
-                public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) { }
-                public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                        }
+                    });
+                    player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                        public void onCompletion(MediaPlayer mp) {
+                            releaseBootPlayer();
+                            if (noBios) showNoData(); else showBrowser();
+                        }
+                    });
+                    player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                        public boolean onError(MediaPlayer mp, int what, int extra) {
+                            releaseBootPlayer();
+                            if (noBios) showNoData(); else showBrowser();
+                            return true;
+                        }
+                    });
+                    player.prepareAsync();
+                } catch (Exception error) {
                     releaseBootPlayer();
-                    return true;
-                }
-                public void onSurfaceTextureUpdated(SurfaceTexture surface) { }
-            });
-        } else {
-            final VideoView video = new VideoView(this);
-            video.setBackgroundColor(Color.BLACK);
-            setContentView(video);
-            video.setVideoPath(bootFile.getAbsolutePath());
-            video.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-                public void onPrepared(MediaPlayer player) {
-                    player.setLooping(false);
-                    video.start();
-                }
-            });
-            video.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                public void onCompletion(MediaPlayer player) {
                     if (noBios) showNoData(); else showBrowser();
                 }
-            });
-            video.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                public boolean onError(MediaPlayer player, int what, int extra) {
-                    if (noBios) showNoData(); else showBrowser();
-                    return true;
-                }
-            });
-        }
+            }
+
+            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) { }
+
+            public void surfaceDestroyed(SurfaceHolder holder) {
+                releaseBootPlayer();
+            }
+        });
     }
 
     private void releaseBootPlayer() {
