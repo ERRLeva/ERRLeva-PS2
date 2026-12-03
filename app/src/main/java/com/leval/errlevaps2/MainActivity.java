@@ -72,6 +72,69 @@ public class MainActivity extends Activity {
         }, discInserted ? 1900 : 1400);
     }
 
+    private void showPurgatoryBoot() {
+        LinearLayout boot = new LinearLayout(this);
+        boot.setOrientation(LinearLayout.VERTICAL);
+        boot.setGravity(Gravity.CENTER);
+        boot.setPadding(dp(20), dp(20), dp(20), dp(20));
+        boot.setBackgroundColor(Color.BLACK);
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ps2_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        boot.addView(logo, new LinearLayout.LayoutParams(dp(230), dp(230)));
+
+        TextView text = new TextView(this);
+        text.setText("Starting PlayStation 2...");
+        text.setTextColor(Color.WHITE);
+        text.setTextSize(16);
+        text.setGravity(Gravity.CENTER);
+        boot.addView(text);
+
+        setContentView(boot);
+        boot.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                showPurgatory();
+            }
+        }, 2200);
+    }
+
+    private void showPurgatory() {
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setGravity(Gravity.CENTER);
+        screen.setPadding(dp(24), dp(24), dp(24), dp(24));
+        screen.setBackgroundColor(Color.rgb(255, 220, 0));
+
+        TextView title = new TextView(this);
+        title.setText("THE YELLOW SCREEN\nOF PURGATORY");
+        title.setTextColor(Color.BLACK);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextSize(27);
+        title.setGravity(Gravity.CENTER);
+        screen.addView(title);
+
+        TextView detail = new TextView(this);
+        detail.setText("No disc or BIOS was selected.\nThe system cannot continue.");
+        detail.setTextColor(Color.rgb(45, 35, 0));
+        detail.setTextSize(15);
+        detail.setGravity(Gravity.CENTER);
+        detail.setPadding(0, dp(22), 0, dp(26));
+        screen.addView(detail);
+
+        Button restart = new Button(this);
+        restart.setText("RESTART");
+        restart.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showBoot(false);
+            }
+        });
+        screen.addView(restart, new LinearLayout.LayoutParams(-1, dp(54)));
+        setContentView(screen);
+    }
+
     private void showMain(final boolean discInserted) {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -122,13 +185,15 @@ public class MainActivity extends Activity {
         addButton("Start selected disc", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (gameName.length() == 0) {
-                    status.setText("NO DISC INSERTED");
-                    message("Choose a disc image in Browser first.");
+                if (gameName.length() == 0 && biosName.length() == 0) {
+                    showPurgatoryBoot();
+                } else if (gameName.length() == 0 || biosName.length() == 0) {
+                    status.setText("DISC OR BIOS MISSING");
+                    message("For this startup sequence, leave BOTH the disc and BIOS unselected.");
                 } else {
                     status.setText("DISC READY — EMULATION CORE NOT INCLUDED");
                     message("Disc detected: " + gameName
-                            + "\nThis version simulates the PS2 menu and disc reading. The game-running core is not integrated yet.");
+                            + "\\nThis version simulates the PS2 menu and disc reading. The game-running core is not integrated yet.");
                 }
             }
         });
